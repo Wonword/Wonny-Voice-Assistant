@@ -16,6 +16,30 @@ export interface TranscriptEntry {
   time: string;
 }
 
+interface LiveTokenResponse {
+  token: string;
+  wsUrl: string;
+  model: string;
+  expiresAt?: string;
+  error?: string;
+}
+
+interface GeminiLiveWireMessage {
+  setupComplete?: Record<string, unknown>;
+  serverContent?: {
+    interrupted?: boolean;
+    turnComplete?: boolean;
+    inputTranscription?: { text?: string };
+    outputTranscription?: { text?: string };
+    modelTurn?: {
+      parts?: Array<{
+        inlineData?: { data?: string; mimeType?: string };
+        text?: string;
+      }>;
+    };
+  };
+}
+
 function formatTimeNow(): string {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
@@ -23,11 +47,9 @@ function formatTimeNow(): string {
 function appendTranscriptText(existing: string, incoming: string): string {
   if (!existing) return incoming.trimStart();
   if (!incoming) return existing;
-  // Preserve natural spacing when streaming transcription fragments
   const needsSpace =
     !/\s$/.test(existing) &&
     !/^[\s.,!?;:'"’”)\]]/.test(incoming) &&
-    // Avoid inserting artificial spaces between CJK/Hangul syllables when chunks split mid-word
     !/[\uAC00-\uD7AF\u3040-\u30FF\u4E00-\u9FFF]$/.test(existing);
   return needsSpace ? `${existing} ${incoming}` : `${existing}${incoming}`;
 }
@@ -53,6 +75,7 @@ export function useWonnyVoice(selectedLanguage: SupportedLanguage) {
   const nextStartTimeRef = useRef<number>(0);
   const activeSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
   const pendingPromptRef = useRef<string | null>(null);
+  const textDecoderRef = useRef<TextDecoder>(new TextDecoder());
 
   // Track active streaming transcript turn IDs so fragments merge smoothly
   const activeUserEntryIdRef = useRef<string | null>(null);
@@ -64,14 +87,6 @@ export function useWonnyVoice(selectedLanguage: SupportedLanguage) {
 
   useEffect(() => {
     languageRef.current = selectedLanguage;
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN && isReadyRef.current) {
-      wsRef.current.send(
-        JSON.stringify({
-          type: 'language',
-          language: selectedLanguage,
-        })
-      );
-    }
   }, [selectedLanguage]);
 
   const stopQueuedPlayback = useCallback(() => {
@@ -158,7 +173,6 @@ export function useWonnyVoice(selectedLanguage: SupportedLanguage) {
   const appendTranscriptFragment = useCallback((speaker: 'user' | 'wonny', fragment: string) => {
     if (!fragment) return;
     const activeRef = speaker === 'user' ? activeUserEntryIdRef : activeWonnyEntryIdRef;
-    // Finalize the opposite speaker's active turn when the other begins speaking
     if (speaker === 'user') {
       activeWonnyEntryIdRef.current = null;
     } else {
@@ -278,34 +292,54 @@ export function useWonnyVoice(selectedLanguage: SupportedLanguage) {
           throw new Error('Your browser does not support microphone capture.');
         }
 
-        // Create AudioContexts directly inside user gesture to satisfy autoplay policy
+        // Create AudioContexts synchronously inside the click gesture to satisfy browser autoplay rules
         const inputCtx = new AudioContext({ sampleRate: 16000 });
         const outputCtx = new AudioContext({ sampleRate: 24000 });
         inputCtxRef.current = inputCtx;
         outputCtxRef.current = outputCtx;
-
-        await Promise.all([inputCtx.resume(), outputCtx.resume()]);
 
         const analyser = outputCtx.createAnalyser();
         analyser.fftSize = 512;
         analyser.connect(outputCtx.destination);
         outputAnalyserRef.current = analyser;
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            channelCount: 1,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
+        // Request microphone permission and mint a single-use ephemeral Live API token in parallel
+        const [, , stream, tokenRes] = await Promise.all([
+          inputCtx.resume(),
+          outputCtx.resume(),
+          navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: 1,
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          }),
+          fetch('/api/live-token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ language: languageRef.current }),
+          }),
+        ]);
+
         mediaStreamRef.current = stream;
 
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/ws/live?lang=${encodeURIComponent(
-          languageRef.current
-        )}`;
-        const ws = new WebSocket(wsUrl);
+        let tokenData: LiveTokenResponse | null = null;
+        try {
+          tokenData = (await tokenRes.json()) as LiveTokenResponse;
+        } catch {
+          tokenData = null;
+        }
+
+        if (!tokenRes.ok || !tokenData?.wsUrl) {
+          throw new Error(
+            tokenData?.error ||
+              `Could not authorize the live voice session (HTTP ${tokenRes.status}).`
+          );
+        }
+
+        const ws = new WebSocket(tokenData.wsUrl);
+        ws.binaryType = 'arraybuffer';
         wsRef.current = ws;
 
         // Wire microphone capture pipeline
@@ -337,84 +371,90 @@ export function useWonnyVoice(selectedLanguage: SupportedLanguage) {
 
           const resampled = downsampleBuffer(rawInput, inputCtx.sampleRate, 16000);
           const base64Audio = float32ToInt16Base64(resampled);
-          socket.send(JSON.stringify({ type: 'audio', data: base64Audio }));
+          socket.send(
+            JSON.stringify({
+              realtimeInput: {
+                audio: {
+                  data: base64Audio,
+                  mimeType: 'audio/pcm;rate=16000',
+                },
+              },
+            })
+          );
+        };
+
+        ws.onopen = () => {
+          ws.send(
+            JSON.stringify({
+              setup: {
+                model: tokenData?.model || 'models/gemini-4-live',
+              },
+            })
+          );
         };
 
         ws.onmessage = (event) => {
           try {
-            const msg = JSON.parse(event.data as string) as {
-              type?: string;
-              data?: string;
-              text?: string;
-              message?: string;
-            };
+            let rawText: string;
+            if (typeof event.data === 'string') {
+              rawText = event.data;
+            } else if (event.data instanceof ArrayBuffer) {
+              rawText = textDecoderRef.current.decode(event.data);
+            } else {
+              return;
+            }
 
-            switch (msg.type) {
-              case 'ready': {
-                if (!isReadyRef.current) {
-                  isReadyRef.current = true;
-                  setStatus('listening');
-                  if (pendingPromptRef.current && ws.readyState === WebSocket.OPEN) {
-                    const textToSend = pendingPromptRef.current;
-                    pendingPromptRef.current = null;
-                    ws.send(JSON.stringify({ type: 'text', text: textToSend }));
-                    activeUserEntryIdRef.current = null;
-                    setTranscript((prev) => [
-                      ...prev,
-                      {
-                        id: `user-${Date.now()}`,
-                        speaker: 'user',
-                        text: textToSend,
-                        time: formatTimeNow(),
-                      },
-                    ]);
-                  }
-                }
-                break;
-              }
-              case 'audio': {
-                if (msg.data) {
-                  scheduleOutputAudio(msg.data);
-                }
-                break;
-              }
-              case 'inputTranscript': {
-                if (msg.text) {
-                  appendTranscriptFragment('user', msg.text);
-                }
-                break;
-              }
-              case 'outputTranscript': {
-                if (msg.text) {
-                  appendTranscriptFragment('wonny', msg.text);
-                }
-                break;
-              }
-              case 'interrupted': {
-                stopQueuedPlayback();
-                activeWonnyEntryIdRef.current = null;
-                if (isReadyRef.current) {
-                  setStatus('listening');
-                }
-                break;
-              }
-              case 'turnComplete': {
+            const msg = JSON.parse(rawText) as GeminiLiveWireMessage;
+
+            if (msg.setupComplete && !isReadyRef.current) {
+              isReadyRef.current = true;
+              setStatus('listening');
+              if (pendingPromptRef.current && ws.readyState === WebSocket.OPEN) {
+                const textToSend = pendingPromptRef.current;
+                pendingPromptRef.current = null;
+                ws.send(JSON.stringify({ realtimeInput: { text: textToSend } }));
                 activeUserEntryIdRef.current = null;
-                activeWonnyEntryIdRef.current = null;
-                break;
+                setTranscript((prev) => [
+                  ...prev,
+                  {
+                    id: `user-${Date.now()}`,
+                    speaker: 'user',
+                    text: textToSend,
+                    time: formatTimeNow(),
+                  },
+                ]);
               }
-              case 'error': {
-                const message = msg.message || 'Voice connection error.';
-                setError(message);
-                teardownResources();
-                setStatus('error');
-                break;
+              return;
+            }
+
+            const content = msg.serverContent;
+            if (!content) return;
+
+            if (content.interrupted) {
+              stopQueuedPlayback();
+              activeWonnyEntryIdRef.current = null;
+              if (isReadyRef.current) {
+                setStatus('listening');
               }
-              case 'closed': {
-                teardownResources();
-                setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
-                break;
+            }
+
+            if (content.inputTranscription?.text) {
+              appendTranscriptFragment('user', content.inputTranscription.text);
+            }
+
+            if (content.outputTranscription?.text) {
+              appendTranscriptFragment('wonny', content.outputTranscription.text);
+            }
+
+            for (const part of content.modelTurn?.parts ?? []) {
+              if (part.inlineData?.data) {
+                scheduleOutputAudio(part.inlineData.data);
               }
+            }
+
+            if (content.turnComplete) {
+              activeUserEntryIdRef.current = null;
+              activeWonnyEntryIdRef.current = null;
             }
           } catch {
             // Ignore malformed socket frames
@@ -422,13 +462,25 @@ export function useWonnyVoice(selectedLanguage: SupportedLanguage) {
         };
 
         ws.onerror = () => {
-          setError('Unable to reach the live voice server. Please try again.');
+          setError('Unable to reach the Gemini Live voice service. Please try again.');
           teardownResources();
           setStatus('error');
         };
 
-        ws.onclose = () => {
+        ws.onclose = (event) => {
           if (wsRef.current === ws) {
+            const hadUnexpectedClose =
+              event.code !== 1000 && event.code !== 1005 && !event.wasClean;
+            if (hadUnexpectedClose) {
+              setError(
+                event.reason
+                  ? `Voice session closed: ${event.reason}`
+                  : 'The live voice connection closed unexpectedly. Please try again.'
+              );
+              teardownResources();
+              setStatus('error');
+              return;
+            }
             teardownResources();
             setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
           }
@@ -466,7 +518,7 @@ export function useWonnyVoice(selectedLanguage: SupportedLanguage) {
 
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN && isReadyRef.current) {
         stopQueuedPlayback();
-        wsRef.current.send(JSON.stringify({ type: 'text', text }));
+        wsRef.current.send(JSON.stringify({ realtimeInput: { text } }));
         activeUserEntryIdRef.current = null;
         activeWonnyEntryIdRef.current = null;
         setTranscript((prev) => [

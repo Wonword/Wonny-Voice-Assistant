@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
 import { buildWonnySystemInstruction, SupportedLanguage } from './src/data/wonProfile.ts';
+import { createWonnyLiveToken } from './src/server/createLiveToken.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,8 +45,30 @@ async function startServer() {
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, model: 'gemini-4-live' });
+    res.json({
+      ok: true,
+      model: 'gemini-4-live',
+      hasApiKey: Boolean(process.env.GEMINI_API_KEY),
+    });
   });
+
+  const handleLiveTokenRequest = async (req: express.Request, res: express.Response) => {
+    try {
+      const language = req.body?.language ?? req.body?.lang ?? req.query?.lang;
+      const tokenPayload = await createWonnyLiveToken(language);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(tokenPayload);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to create live voice session token.';
+      console.error('Failed to mint ephemeral Live token:', err);
+      const statusCode = message.includes('GEMINI_API_KEY') ? 503 : 500;
+      res.status(statusCode).json({ error: message });
+    }
+  };
+
+  app.post('/api/live-token', handleLiveTokenRequest);
+  app.get('/api/live-token', handleLiveTokenRequest);
 
   server.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
