@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { createWonnyLiveToken } from '../src/server/createLiveToken';
+import { createWonnyLiveToken } from '../src/server/createLiveToken.js';
 
 interface VercelLikeRequest extends IncomingMessage {
   body?: unknown;

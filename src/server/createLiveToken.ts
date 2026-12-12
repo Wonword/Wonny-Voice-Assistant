@@ -1,5 +1,5 @@
 import { GoogleGenAI, Modality } from '@google/genai';
-import { buildWonnySystemInstruction, SupportedLanguage } from '../data/wonProfile';
+import { buildWonnySystemInstruction, SupportedLanguage } from '../data/wonProfile.js';
 
 const VALID_LANGUAGES = new Set<SupportedLanguage>(['en', 'fr', 'es', 'pt', 'ko']);
 
