@@ -1,0 +1,6 @@
+{
+  "name": "Wonny — Voice Assistant for Won Kim, Ph.D.",
+  "description": "Minimalist multilingual real-time voice assistant for Dr. Won Kim, fluent in English, French, Spanish, Portuguese, and Korean.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
