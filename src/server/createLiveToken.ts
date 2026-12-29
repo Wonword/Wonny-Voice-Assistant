@@ -62,8 +62,8 @@ export async function createWonnyLiveToken(rawLanguage?: unknown): Promise<LiveT
           responseModalities: [Modality.AUDIO],
           speechConfig: {
             voiceConfig: {
-              // Charon provides a composed, resonant male professional voice
-              prebuiltVoiceConfig: { voiceName: 'Charon' },
+              // Iapetus provides a clear, composed male professional voice
+              prebuiltVoiceConfig: { voiceName: 'Iapetus' },
             },
           },
           inputAudioTranscription: {},

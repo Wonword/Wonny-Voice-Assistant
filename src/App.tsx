@@ -251,7 +251,7 @@ export default function App() {
                   />
                   <p className="mt-2 font-serif italic text-lg text-[#574F46]">
                     {status === 'speaking'
-                      ? 'Wonny — Baritone Voice'
+                      ? 'Wonny — Iapetus'
                       : isConnected
                         ? 'Switch languages naturally at any time'
                         : 'Select the microphone to begin'}
