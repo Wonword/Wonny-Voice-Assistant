@@ -47,7 +47,7 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      model: 'gemini-4-live',
+      model: 'gemini-live-1',
       hasApiKey: Boolean(process.env.GEMINI_API_KEY),
     });
   });
@@ -113,7 +113,7 @@ async function startServer() {
 
     try {
       const session = await liveAi.live.connect({
-        model: 'gemini-4-live',
+        model: 'gemini-live-1',
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {

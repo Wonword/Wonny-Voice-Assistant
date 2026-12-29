@@ -57,7 +57,7 @@ export async function createWonnyLiveToken(rawLanguage?: unknown): Promise<LiveT
       expireTime,
       newSessionExpireTime,
       liveConnectConstraints: {
-        model: 'gemini-4-live',
+        model: 'gemini-live-1',
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
@@ -88,7 +88,7 @@ export async function createWonnyLiveToken(rawLanguage?: unknown): Promise<LiveT
   return {
     token: authToken.name,
     wsUrl,
-    model: 'models/gemini-4-live',
+    model: 'models/gemini-live-1',
     expiresAt: expireTime,
   };
 }

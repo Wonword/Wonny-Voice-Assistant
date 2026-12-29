@@ -387,7 +387,7 @@ export function useWonnyVoice(selectedLanguage: SupportedLanguage) {
           ws.send(
             JSON.stringify({
               setup: {
-                model: tokenData?.model || 'models/gemini-4-live',
+                model: tokenData?.model || 'models/gemini-live-1',
               },
             })
           );

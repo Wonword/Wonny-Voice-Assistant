@@ -6,7 +6,7 @@ export default function handler(_req: IncomingMessage, res: ServerResponse) {
   res.end(
     JSON.stringify({
       ok: true,
-      model: 'gemini-4-live',
+      model: 'gemini-live-1',
       hasApiKey: Boolean(process.env.GEMINI_API_KEY),
     })
   );
