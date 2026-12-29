@@ -140,15 +140,34 @@ export default function App() {
             {/* Left Column: Editorial Introduction, Language Selector & Prompts */}
             <div className="lg:col-span-6 flex flex-col justify-between gap-10">
               <div>
-                <p className="text-xs text-[#635B52] flex flex-wrap items-center gap-2">
-                  <span>Voice Assistant</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{WON_PROFILE.fullName}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{WON_PROFILE.location}</span>
-                </p>
+                <div className="flex items-center gap-4">
+                  <div className="relative w-14 h-14 rounded-full overflow-hidden border border-[#DED6C6] bg-[#EFEAE0] shrink-0 flex items-center justify-center">
+                    <span className="font-serif text-lg text-[#635B52]" aria-hidden="true">
+                      WK
+                    </span>
+                    <img
+                      src={WON_PROFILE.photoUrl}
+                      alt="Portrait of Dr. Won Kim"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="absolute inset-0 w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <div>
+                    <p className="font-serif text-lg font-medium text-[#1E1B18] leading-tight">
+                      {WON_PROFILE.fullName}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#635B52] flex flex-wrap items-center gap-2">
+                      <span>Voice Assistant</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{WON_PROFILE.location}</span>
+                    </p>
+                  </div>
+                </div>
 
-                <h1 className="mt-5 font-serif text-[clamp(2.5rem,4.5vw,3.9rem)] font-normal leading-[1.06] tracking-[-0.015em] text-[#1E1B18] text-balance">
+                <h1 className="mt-6 font-serif text-[clamp(2.5rem,4.5vw,3.9rem)] font-normal leading-[1.06] tracking-[-0.015em] text-[#1E1B18] text-balance">
                   A calm voice, fluent across five languages.
                 </h1>
 

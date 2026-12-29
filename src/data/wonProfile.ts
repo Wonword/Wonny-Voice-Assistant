@@ -95,6 +95,7 @@ export const WON_PROFILE = {
   email: 'wonwordkim@hotmail.com',
   phone: '+33 (0) 6 71 61 93 94',
   resumeUrl: '/assets/aistudio/Resume_2_660dffad.pdf',
+  photoUrl: '/assets/aistudio/DR-Won-Kim-Enseignant-edited-sm_cb9d077e.jpg',
   summary:
     'Experienced MBA professor specializing in marketing, AI, and blockchain for business applications; multilingual educator and entrepreneur focused on innovation, emerging technologies, digital marketing, and design thinking; Ph.D. from Université Paris 8.',
   highlights: [

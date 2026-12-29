@@ -15,14 +15,36 @@ export const DossierSection: React.FC<DossierSectionProps> = ({ onAskTopic }) =>
         className="max-w-6xl mx-auto px-6 lg:px-10 py-20 lg:py-24 border-t border-[#DED6C6]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-          <div className="lg:col-span-5">
-            <p className="text-xs font-medium tracking-wide text-[#635B52]">01. Biography</p>
-            <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#1E1B18] leading-[1.15] text-balance">
-              Scholar, educator, and builder across continents.
-            </h2>
+          <div className="lg:col-span-4 space-y-6">
+            <div>
+              <p className="text-xs font-medium tracking-wide text-[#635B52]">01. Biography</p>
+              <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#1E1B18] leading-[1.15] text-balance">
+                Scholar, educator, and builder across continents.
+              </h2>
+            </div>
+
+            <figure className="max-w-[240px]">
+              <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-[#DED6C6] bg-[#EFEAE0] flex items-center justify-center">
+                <span className="font-serif text-3xl text-[#8B6947]" aria-hidden="true">
+                  WK
+                </span>
+                <img
+                  src={WON_PROFILE.photoUrl}
+                  alt="Dr. Won Kim — Associate Professor in Paris"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className="absolute inset-0 w-full h-full object-cover object-top"
+                />
+              </div>
+              <figcaption className="mt-2.5 font-serif italic text-sm text-[#635B52]">
+                Dr. Won Kim — ESCE Grande École, Paris
+              </figcaption>
+            </figure>
           </div>
 
-          <div className="lg:col-span-7 space-y-5 text-[15px] leading-[1.75] text-[#4A433B] max-w-2xl">
+          <div className="lg:col-span-8 lg:pt-8 space-y-5 text-[15px] leading-[1.75] text-[#4A433B] max-w-2xl">
             <p>{WON_PROFILE.summary}</p>
             <p>
               Based in Paris since the early 2000s, Dr. Won Kim bridges executive management
