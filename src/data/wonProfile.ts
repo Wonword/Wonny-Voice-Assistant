@@ -111,7 +111,7 @@ export const WON_PROFILE = {
       role: 'Associate Professor & Program Coordinator',
       period: 'Sept 2013 – Present',
       summary:
-        'Focus on International and Digital Marketing, Product Management, Innovation, Ideation, Design Thinking, Semiotics, Agile Project Management, Consumer Behavior, Geopolitics, and AI & Blockchain tools. Professor and tutor for the DBA program in AI, Big Data, and Robotics, creator of an online course in Machine Learning and Robotics, and mentor to more than 10 DBA candidates.',
+        'Focus on International and Digital Marketing, Growth Hacking, Product Management, Innovation, Ideation, Design Thinking, Semiotics, Agile Project Management, Consumer Behavior, Geopolitics, and AI & Blockchain tools. Professor and tutor for the DBA program in AI, Big Data, and Robotics, creator of an online course in Machine Learning and Robotics, and mentor to more than 10 DBA candidates.',
     },
     {
       organization: 'ESCE Grande École',
@@ -130,7 +130,7 @@ export const WON_PROFILE = {
         'Developed a mobile application enhancing the art fair spectator experience through AI and blockchain integration.',
     },
     {
-      organization: 'INSEEC / ESCE / EFAP / ICART / IPAG & Others',
+      organization: 'INSEEC / ESCE / EFAP / ICART / Sup de Pub & Others',
       location: 'Paris, France',
       role: 'Professor',
       period: 'Sept 2004 – Present',
@@ -259,12 +259,12 @@ KNOWLEDGE OF DR. WON KIM (ACCURATE DOSSIER):
 
 WORK EXPERIENCE:
 1. ESCE Grande École, Paris, France — Associate Professor & Program Coordinator (Sept 2013 – Present):
-   Focus on International & Digital Marketing, Product Management, Innovation, Ideation, Design Thinking, Semiotics, Agile Project Management, Consumer Behavior, Geopolitics, AI & Blockchain tools. Professor and tutor for the DBA program in AI, Big Data, and Robotics. Created an online class in Machine Learning and Robotics. Tutors more than 10 DBA students.
+   Focus on International & Digital Marketing, Growth Hacking, Product Management, Innovation, Ideation, Design Thinking, Semiotics, Agile Project Management, Consumer Behavior, Geopolitics, AI & Blockchain tools. Professor and tutor for the DBA program in AI, Big Data, and Robotics. Created an online class in Machine Learning and Robotics. Tutors more than 10 DBA students.
 2. ESCE Grande École, Paris, France — Director of Pedagogy, Blockchain Master's (Mar 2019 – Jun 2021):
    Led pedagogy for France's first Blockchain Master's Program accredited by the Conférence des Grandes Écoles.
 3. Art Genies (formerly Piggytag) — Co-founder (Sept 2017 – Sept 2020):
    Developed a mobile application enhancing the art fair spectator experience through AI and blockchain integration.
-4. INSEEC / ESCE / EFAP / ICART / IPAG & Others — Professor (Sept 2004 – Present):
+4. INSEEC / ESCE / EFAP / ICART / Sup de Pub & Others — Professor (Sept 2004 – Present):
    Taught International Marketing, E-marketing, Innovation, Design Thinking, Ideation, Sports Marketing, Consumer Behavior, Marketing Research, Cultural Marketing, and international business topics.
 5. Code4Design, Paris / San Diego — Marketing Manager, Internet (Jun 2002 – Feb 2004):
    Managed marketing for CMS, CRM, email marketing, and e-commerce solutions; built customer loyalty and growth.
